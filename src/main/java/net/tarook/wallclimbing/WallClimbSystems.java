@@ -220,10 +220,11 @@ public class WallClimbSystems {
             }
             Vector3d climbDirection = toWorldClimbDirection(wallClimbComponent);
             boolean isStill = climbDirection.lengthSquared() == 0.0d;
-            Vector3d force = isStill ? new Vector3d(0.0d, 0.0d, 0.0d) : climbDirection.mul(speed);
+            double counterGravityForce = .27d;
+            Vector3d force = isStill ? new Vector3d(0.0d, counterGravityForce, 0.0d) : climbDirection.mul(speed);
             Vector3i wallNormal = wallClimbComponent.getClimbingFaceDirection();
             double wallPullSpeed = .4d;
-            force.add(wallNormal.x * wallPullSpeed, 0.0d, wallNormal.z * wallPullSpeed);
+            force.add(wallNormal.x * wallPullSpeed, .0d, wallNormal.z * wallPullSpeed);
             velocityComponent.addInstruction(force, null, ChangeVelocityType.Set);
 
             if(gamemode == GameMode.Creative){

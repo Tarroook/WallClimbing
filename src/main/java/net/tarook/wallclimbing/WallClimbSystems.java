@@ -178,6 +178,24 @@ public class WallClimbSystems {
                 EntityStatValue staminaStat = entityStatMap.get(staminaStatIndex);
                 float currentStamina = staminaStat != null ? staminaStat.get() : 0.0f;
 
+                boolean wallDashRequested = wallClimbComponent.consumeWallDashRequest();
+                if (wallDashRequested && wallClimbComponent.isWallClimbing()) {
+                    if (wallClimbComponent.isCameraControls()) {
+                        Vector3d cameraDirection = getClimbDirection(wallClimbComponent, headRotation);
+                        wallClimbComponent.setInputDirection(toWallInputDirection(cameraDirection, wallClimbComponent));
+                    }
+
+                    Vector3d dashDirection = toWorldClimbDirection(wallClimbComponent);
+                    if (dashDirection.lengthSquared() == 0.0d) {
+                        dashDirection.set(0.0d, 1.0d, 0.0d);
+                    }
+
+                    wallClimbComponent.setWishVelocity(dashDirection.mul(config.get().getBaseDashSpeed()));
+                    velocityComponent.addInstruction(wallClimbComponent.updateClimbingVelocity(dt), null, ChangeVelocityType.Set);
+                    entityStatMap.addStatValue(staminaStatIndex, -config.get().getDashStaminaCost());
+                    return;
+                }
+
                 boolean canClimb = canPlayerClimb(wallClimbComponent, movementStates, currentStamina, headRotation, transformComponent, playerRef, store, velocityComponent, gamemode);
 
                 if (canClimb && !wallClimbComponent.isWallClimbing()) {
@@ -197,6 +215,7 @@ public class WallClimbSystems {
             Vector3i climbFaceDirection = getClimbFaceDirection(transformComponent, playerRef, store);
             wallClimbComponent.setClimbingFaceDirection(climbFaceDirection);
             wallClimbComponent.setWallClimbing(true);
+            wallClimbComponent.resetClimbingVelocity();
             movementStates.climbing = true;
             movementStates.falling = false;
             movementStates.jumping = false;
@@ -206,6 +225,7 @@ public class WallClimbSystems {
         private static void stopClimbing(WallClimbComponent wallClimbComponent, MovementStates movementStates, EntityStatMap statMap, int staminaStatIndex) {
             wallClimbComponent.setWallClimbing(false);
             wallClimbComponent.clearClimbingFaceDirection();
+            wallClimbComponent.resetClimbingVelocity();
             movementStates.climbing = false;
             statMap.setStatChangeSuppressed(staminaStatIndex, StatChangeDirection.RAISE, false);
         }
@@ -221,11 +241,12 @@ public class WallClimbSystems {
             Vector3d climbDirection = toWorldClimbDirection(wallClimbComponent);
             boolean isStill = climbDirection.lengthSquared() == 0.0d;
             double counterGravityForce = .27d;
-            Vector3d force = isStill ? new Vector3d(0.0d, counterGravityForce, 0.0d) : climbDirection.mul(speed);
+            Vector3d wishVelocity = isStill ? new Vector3d(0.0d, counterGravityForce, 0.0d) : climbDirection.mul(speed);
             Vector3i wallNormal = wallClimbComponent.getClimbingFaceDirection();
             double wallPullSpeed = .4d;
-            force.add(wallNormal.x * wallPullSpeed, .0d, wallNormal.z * wallPullSpeed);
-            velocityComponent.addInstruction(force, null, ChangeVelocityType.Set);
+            wishVelocity.add(wallNormal.x * wallPullSpeed, .0d, wallNormal.z * wallPullSpeed);
+            wallClimbComponent.setWishVelocity(wishVelocity);
+            velocityComponent.addInstruction(wallClimbComponent.updateClimbingVelocity(dt), null, ChangeVelocityType.Set);
 
             if(gamemode == GameMode.Creative){
                 return;

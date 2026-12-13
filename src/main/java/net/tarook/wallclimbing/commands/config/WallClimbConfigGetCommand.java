@@ -23,6 +23,8 @@ public class WallClimbConfigGetCommand extends AbstractCommandCollection {
         addSubCommand(new BaseStaminaDrainRateCommand());
         addSubCommand(new BaseMinimumStaminaToClimbCommand());
         addSubCommand(new BaseClimbSpeedCommand());
+        addSubCommand(new BaseDashSpeedCommand());
+        addSubCommand(new DashStaminaCostCommand());
         addSubCommand(new BaseClimbStillSpeedMultiplierCommand());
         addSubCommand(new MinVerticalSpeedToClimbCommand());
         addSubCommand(new BlacklistedBlocksCommand());
@@ -70,6 +72,30 @@ public class WallClimbConfigGetCommand extends AbstractCommandCollection {
         protected void executeSync(@Nonnull CommandContext context) {
             WallClimbConfig cfg = config.get();
             context.sendMessage(Message.raw("BaseClimbSpeed = " + cfg.getBaseClimbSpeed()));
+        }
+    }
+
+    public class BaseDashSpeedCommand extends CommandBase {
+        public BaseDashSpeedCommand() {
+            super("BaseDashSpeed", "Get the wall dash speed");
+        }
+
+        @Override
+        protected void executeSync(@Nonnull CommandContext context) {
+            WallClimbConfig cfg = config.get();
+            context.sendMessage(Message.raw("BaseDashSpeed = " + cfg.getBaseDashSpeed()));
+        }
+    }
+
+    public class DashStaminaCostCommand extends CommandBase {
+        public DashStaminaCostCommand() {
+            super("DashStaminaCost", "Get the stamina cost for wall dashing");
+        }
+
+        @Override
+        protected void executeSync(@Nonnull CommandContext context) {
+            WallClimbConfig cfg = config.get();
+            context.sendMessage(Message.raw("DashStaminaCost = " + cfg.getDashStaminaCost()));
         }
     }
 

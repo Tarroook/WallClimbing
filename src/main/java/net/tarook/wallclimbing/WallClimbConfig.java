@@ -19,6 +19,12 @@ public class WallClimbConfig {
             .append(new KeyedCodec<Float>("BaseClimbSpeed", Codec.FLOAT),
                     (config, value) -> config.baseClimbSpeed = value,
                     (config) -> config.baseClimbSpeed).add()
+            .append(new KeyedCodec<Float>("BaseDashSpeed", Codec.FLOAT),
+                    (config, value) -> config.baseDashSpeed = value,
+                    (config) -> config.baseDashSpeed).add()
+            .append(new KeyedCodec<Float>("DashStaminaCost", Codec.FLOAT),
+                    (config, value) -> config.dashStaminaCost = value,
+                    (config) -> config.dashStaminaCost).add()
             .append(new KeyedCodec<Float>("BaseClimbStillSpeedMultiplier", Codec.FLOAT),
                     (config, value) -> config.baseClimbStillSpeedMultiplier = value,
                     (config) -> config.baseClimbStillSpeedMultiplier).add()
@@ -48,6 +54,8 @@ public class WallClimbConfig {
     private float baseStaminaDrainRate = 4.0f;
     private float baseMinimumStaminaToClimb = 1.0f;
     private float baseClimbSpeed = 2.0f;
+    private float baseDashSpeed = 8.0f;
+    private float dashStaminaCost = 2.0f;
     private float baseClimbStillSpeedMultiplier = .1f;
     private double climbDetachLookThreshold = 0.d;
     private double climbStillThreshold = 0.7d;
@@ -89,6 +97,14 @@ public class WallClimbConfig {
         return baseClimbSpeed;
     }
 
+    public float getBaseDashSpeed() {
+        return baseDashSpeed;
+    }
+
+    public float getDashStaminaCost() {
+        return dashStaminaCost;
+    }
+
     public float getBaseClimbStillSpeedMultiplier() {
         return baseClimbStillSpeedMultiplier;
     }
@@ -113,6 +129,14 @@ public class WallClimbConfig {
 
     public void setBaseClimbSpeed(float baseClimbSpeed) {
         this.baseClimbSpeed = baseClimbSpeed;
+    }
+
+    public void setBaseDashSpeed(float baseDashSpeed) {
+        this.baseDashSpeed = baseDashSpeed;
+    }
+
+    public void setDashStaminaCost(float dashStaminaCost) {
+        this.dashStaminaCost = dashStaminaCost;
     }
 
     public void setBaseClimbStillSpeedMultiplier(float baseClimbStillSpeedMultiplier) {

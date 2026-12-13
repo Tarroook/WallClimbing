@@ -22,6 +22,8 @@ public class WallClimbConfigSetCommand extends AbstractCommandCollection {
         addSubCommand(new BaseStaminaDrainRateCommand());
         addSubCommand(new BaseMinimumStaminaToClimbCommand());
         addSubCommand(new BaseClimbSpeedCommand());
+        addSubCommand(new BaseDashSpeedCommand());
+        addSubCommand(new DashStaminaCostCommand());
         addSubCommand(new BaseClimbStillSpeedMultiplierCommand());
         addSubCommand(new MinVerticalSpeedToClimbCommand());
         addSubCommand(new SlowDownThresholdPercentageCommand());
@@ -82,6 +84,40 @@ public class WallClimbConfigSetCommand extends AbstractCommandCollection {
             cfg.setBaseClimbSpeed(value);
             config.save();
             context.sendMessage(Message.raw("Set BaseClimbSpeed to " + value));
+        }
+    }
+
+    public class BaseDashSpeedCommand extends CommandBase {
+        private final RequiredArg<Float> valueArg = this.withRequiredArg("value", "New value", ArgTypes.FLOAT);
+
+        public BaseDashSpeedCommand() {
+            super("BaseDashSpeed", "Set the wall dash speed");
+        }
+
+        @Override
+        protected void executeSync(@Nonnull CommandContext context) {
+            float value = valueArg.get(context);
+            WallClimbConfig cfg = config.get();
+            cfg.setBaseDashSpeed(value);
+            config.save();
+            context.sendMessage(Message.raw("Set BaseDashSpeed to " + value));
+        }
+    }
+
+    public class DashStaminaCostCommand extends CommandBase {
+        private final RequiredArg<Float> valueArg = this.withRequiredArg("value", "New value", ArgTypes.FLOAT);
+
+        public DashStaminaCostCommand() {
+            super("DashStaminaCost", "Set the stamina cost for wall dashing");
+        }
+
+        @Override
+        protected void executeSync(@Nonnull CommandContext context) {
+            float value = valueArg.get(context);
+            WallClimbConfig cfg = config.get();
+            cfg.setDashStaminaCost(value);
+            config.save();
+            context.sendMessage(Message.raw("Set DashStaminaCost to " + value));
         }
     }
 

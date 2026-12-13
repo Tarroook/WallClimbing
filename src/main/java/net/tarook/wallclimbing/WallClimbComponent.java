@@ -30,9 +30,12 @@ public class WallClimbComponent implements Component<EntityStore> {
     private boolean climbLeftPressed;
     private boolean climbRightPressed;
     private boolean staminaDepleted;
+    private boolean wallDashRequested;
     private float staminaDrainRateMultiplier = 1.0f;
     private float climbSpeedMultiplier = 1.0f;
     private Vector3d inputDirection = new Vector3d(0,0,0);
+    private Vector3d wishVelocity = new Vector3d();
+    private Vector3d climbingVelocity = new Vector3d();
     private Vector3i climbingFaceDirection = new Vector3i(0,0,0);
     private float climbStillSpeedModifier = 1f;
 
@@ -55,9 +58,12 @@ public class WallClimbComponent implements Component<EntityStore> {
         climbLeftPressed = other.climbLeftPressed;
         climbRightPressed = other.climbRightPressed;
         staminaDepleted = other.staminaDepleted;
+        wallDashRequested = other.wallDashRequested;
         staminaDrainRateMultiplier = other.staminaDrainRateMultiplier;
         climbSpeedMultiplier = other.climbSpeedMultiplier;
         inputDirection = new Vector3d(other.inputDirection);
+        wishVelocity = new Vector3d(other.wishVelocity);
+        climbingVelocity = new Vector3d(other.climbingVelocity);
         climbingFaceDirection = new Vector3i(other.climbingFaceDirection);
         entity = other.entity;
     }
@@ -145,6 +151,16 @@ public class WallClimbComponent implements Component<EntityStore> {
         staminaDepleted = false;
     }
 
+    public void requestWallDash() {
+        wallDashRequested = true;
+    }
+
+    public boolean consumeWallDashRequest() {
+        boolean requested = wallDashRequested;
+        wallDashRequested = false;
+        return requested;
+    }
+
     public void setInputDirection(Vector3d direction) {
         inputDirection.set(direction);
     }
@@ -155,6 +171,32 @@ public class WallClimbComponent implements Component<EntityStore> {
 
     public Vector3d getInputDirection() {
         return new Vector3d(inputDirection);
+    }
+
+    public void setWishVelocity(@Nonnull Vector3d velocity) {
+        wishVelocity.set(velocity);
+    }
+
+    @Nonnull
+    public Vector3d getWishVelocity() {
+        return new Vector3d(wishVelocity);
+    }
+
+    @Nonnull
+    public Vector3d getClimbingVelocity() {
+        return new Vector3d(climbingVelocity);
+    }
+
+    @Nonnull
+    public Vector3d updateClimbingVelocity(float dt) {
+        double blend = 1.0d - Math.exp(-10.0d * Math.max(0.0f, dt));
+        climbingVelocity.lerp(wishVelocity, blend);
+        return new Vector3d(climbingVelocity);
+    }
+
+    public void resetClimbingVelocity() {
+        wishVelocity.zero();
+        climbingVelocity.zero();
     }
 
     public void setClimbingFaceDirection(@Nonnull Vector3i direction) {

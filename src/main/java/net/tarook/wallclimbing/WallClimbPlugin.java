@@ -62,6 +62,9 @@ public class WallClimbPlugin extends JavaPlugin {
         registerInputAction(PlayerInputActionEvent.Canceled.class, "IA_Wallclimb", event -> {
             setClimbActionHeld(event.getPlayerRefComponent(), false);
         });
+        registerInputAction(PlayerInputActionEvent.Started.class, "IA_Walldash", event -> {
+            requestWallDash(event.getPlayerRefComponent());
+        });
 
         registerMovementInputAction("IA_Wallclimb_Up", WallClimbComponent.ClimbInput.UP);
         registerMovementInputAction("IA_Wallclimb_Down", WallClimbComponent.ClimbInput.DOWN);
@@ -95,6 +98,24 @@ public class WallClimbPlugin extends JavaPlugin {
             WallClimbComponent component = reference.getStore().getComponent(reference, wallClimbComponentType);
             if (component != null) {
                 component.setWishClimb(held);
+            }
+        });
+    }
+
+    private void requestWallDash(PlayerRef playerRef) {
+        var reference = playerRef.getReference();
+        if (reference == null || !reference.isValid()) {
+            return;
+        }
+
+        reference.getStore().getExternalData().getWorld().execute(() -> {
+            if (!reference.isValid()) {
+                return;
+            }
+
+            WallClimbComponent component = reference.getStore().getComponent(reference, wallClimbComponentType);
+            if (component != null && component.isWallClimbing()) {
+                component.requestWallDash();
             }
         });
     }

@@ -1,5 +1,7 @@
 server.wallclimbing.ia_wallclimb.name = Wall Climb
 server.wallclimbing.ia_wallclimb.description = Allows the player to climb walls when in contact with them.
+server.wallclimbing.ia_walldash.name = Wall Dash
+server.wallclimbing.ia_walldash.description = Dash in the selected climbing direction.
 server.wallclimbing.ia_wallclimb_up.name = Climb Up
 server.wallclimbing.ia_wallclimb_up.description = Move upward while climbing.
 server.wallclimbing.ia_wallclimb_down.name = Climb Down

@@ -54,7 +54,7 @@ public class WallClimbConfig {
     private float baseStaminaDrainRate = 4.0f;
     private float baseMinimumStaminaToClimb = 1.0f;
     private float baseClimbSpeed = 2.0f;
-    private float baseDashSpeed = 8.0f;
+    private float baseDashSpeed = 30.0f;
     private float dashStaminaCost = 2.0f;
     private float baseClimbStillSpeedMultiplier = .1f;
     private double climbDetachLookThreshold = 0.d;

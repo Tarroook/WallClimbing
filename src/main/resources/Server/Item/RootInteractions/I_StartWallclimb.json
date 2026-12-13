@@ -1,0 +1,8 @@
+{
+  "Interactions": [
+    {
+      "Type": "SendMessage",
+      "Message": "Start wallclimb!"
+    }
+  ]
+}

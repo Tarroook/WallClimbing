@@ -2,8 +2,10 @@ package net.tarook.wallclimbing;
 
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.server.core.event.events.player.PlayerInputActionEvent;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.Config;
 import net.tarook.wallclimbing.commands.WallClimbCommand;
@@ -36,6 +38,8 @@ public class WallClimbPlugin extends JavaPlugin {
 
         wallClimbComponentType = getEntityStoreRegistry()
                 .registerComponent(WallClimbComponent.class, WallClimbComponent::new);
+
+        setupInputActions();
     }
 
     @Override
@@ -46,6 +50,71 @@ public class WallClimbPlugin extends JavaPlugin {
                 new WallClimbSystems.WallClimbRefSystem(wallClimbComponentType));
         getEntityStoreRegistry().registerSystem(
                 new WallClimbSystems.WallClimbTickSystem(wallClimbComponentType, config));
+    }
+
+    private void setupInputActions() {
+        registerInputAction(PlayerInputActionEvent.Started.class, "IA_Wallclimb", event -> {
+            setClimbActionHeld(event.getPlayerRefComponent(), true);
+        });
+        registerInputAction(PlayerInputActionEvent.Completed.class, "IA_Wallclimb", event -> {
+            setClimbActionHeld(event.getPlayerRefComponent(), false);
+        });
+        registerInputAction(PlayerInputActionEvent.Canceled.class, "IA_Wallclimb", event -> {
+            setClimbActionHeld(event.getPlayerRefComponent(), false);
+        });
+
+        registerMovementInputAction("IA_Wallclimb_Up", WallClimbComponent.ClimbInput.UP);
+        registerMovementInputAction("IA_Wallclimb_Down", WallClimbComponent.ClimbInput.DOWN);
+        registerMovementInputAction("IA_Wallclimb_Left", WallClimbComponent.ClimbInput.LEFT);
+        registerMovementInputAction("IA_Wallclimb_Right", WallClimbComponent.ClimbInput.RIGHT);
+    }
+
+    private void registerMovementInputAction(String actionId, WallClimbComponent.ClimbInput input) {
+        registerInputAction(PlayerInputActionEvent.Started.class, actionId, event -> {
+            setMovementInput(event.getPlayerRefComponent(), input, true);
+        });
+        registerInputAction(PlayerInputActionEvent.Completed.class, actionId, event -> {
+            setMovementInput(event.getPlayerRefComponent(), input, false);
+        });
+        registerInputAction(PlayerInputActionEvent.Canceled.class, actionId, event -> {
+            setMovementInput(event.getPlayerRefComponent(), input, false);
+        });
+    }
+
+    private void setClimbActionHeld(PlayerRef playerRef, boolean held) {
+        var reference = playerRef.getReference();
+        if (reference == null || !reference.isValid()) {
+            return;
+        }
+
+        reference.getStore().getExternalData().getWorld().execute(() -> {
+            if (!reference.isValid()) {
+                return;
+            }
+
+            WallClimbComponent component = reference.getStore().getComponent(reference, wallClimbComponentType);
+            if (component != null) {
+                component.setWishClimb(held);
+            }
+        });
+    }
+
+    private void setMovementInput(PlayerRef playerRef, WallClimbComponent.ClimbInput input, boolean pressed) {
+        var reference = playerRef.getReference();
+        if (reference == null || !reference.isValid()) {
+            return;
+        }
+
+        reference.getStore().getExternalData().getWorld().execute(() -> {
+            if (!reference.isValid()) {
+                return;
+            }
+
+            WallClimbComponent component = reference.getStore().getComponent(reference, wallClimbComponentType);
+            if (component != null) {
+                component.setClimbInput(input, pressed);
+            }
+        });
     }
 
     @Nonnull

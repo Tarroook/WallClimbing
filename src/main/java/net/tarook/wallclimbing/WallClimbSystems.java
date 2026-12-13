@@ -11,6 +11,7 @@ import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.modules.entitystats.StatChangeDirection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import net.tarook.utils.Easing;
+import net.tarook.utils.VectorUtils;
 import org.joml.Vector3d;
 import com.hypixel.hytale.protocol.*;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -187,7 +188,7 @@ public class WallClimbSystems {
                 }
                 else if (wallClimbComponent.isWallClimbing())
                 {
-                    climb(dt, wallClimbComponent, movementStates, velocityComponent, entityStatMap, headRotation, staminaStatIndex, gamemode);
+                    climb(dt, wallClimbComponent, movementStates, transformComponent, velocityComponent, entityStatMap, headRotation, staminaStatIndex, gamemode);
                 }
             });
         }
@@ -209,14 +210,19 @@ public class WallClimbSystems {
             statMap.setStatChangeSuppressed(staminaStatIndex, StatChangeDirection.RAISE, false);
         }
 
-        private void climb(float dt, WallClimbComponent wallClimbComponent, MovementStates movementStates, Velocity velocityComponent, EntityStatMap entityStatMap, HeadRotation headRotation, int staminaStatIndex, GameMode gamemode) {
+        private void climb(float dt, WallClimbComponent wallClimbComponent, MovementStates movementStates, TransformComponent transformComponent, Velocity velocityComponent, EntityStatMap entityStatMap, HeadRotation headRotation, int staminaStatIndex, GameMode gamemode) {
             EntityStatValue staminaStat = entityStatMap.get(staminaStatIndex);
             float speed = config.get().getBaseClimbSpeed() * wallClimbComponent.getClimbSpeedMultiplier();
             speed = getValueBasedOnStamina(Easing.CUBIC_IN, config.get().getSlowDownThresholdPercentage(), speed, staminaStat.get(), staminaStat.getMax(), config.get().getMinClimbSpeed());
-            Vector3d climbDirection = getClimbDirection(wallClimbComponent, headRotation);
+            if (wallClimbComponent.isCameraControls()) {
+                Vector3d cameraDirection = getClimbDirection(wallClimbComponent, headRotation);
+                wallClimbComponent.setInputDirection(toWallInputDirection(cameraDirection, wallClimbComponent));
+            }
+            Vector3d climbDirection = toWorldClimbDirection(wallClimbComponent);
             boolean isStill = climbDirection.lengthSquared() == 0.0d;
             Vector3d force = isStill ? new Vector3d(0.0d, 0.0d, 0.0d) : climbDirection.mul(speed);
             velocityComponent.addInstruction(force, null, ChangeVelocityType.Set);
+            keepPlayerAtWallDistance(wallClimbComponent, transformComponent);
 
             if(gamemode == GameMode.Creative){
                 return;
@@ -232,6 +238,64 @@ public class WallClimbSystems {
                 wallClimbComponent.setStaminaDepleted(true);
                 stopClimbing(wallClimbComponent, movementStates, entityStatMap, staminaStatIndex);
             }
+        }
+
+        @Nonnull
+        private Vector3d toWallInputDirection(@Nonnull Vector3d worldDirection, @Nonnull WallClimbComponent wallClimbComponent) {
+            Vector3d wallRight = getWallRight(wallClimbComponent);
+            Vector3d inputDirection = new Vector3d(worldDirection.dot(wallRight), worldDirection.y, 0.0d);
+            if (inputDirection.lengthSquared() > 0.0d) {
+                inputDirection.normalize();
+            }
+            return inputDirection;
+        }
+
+        @Nonnull
+        private Vector3d toWorldClimbDirection(@Nonnull WallClimbComponent wallClimbComponent) {
+            Vector3d inputDirection = wallClimbComponent.getInputDirection();
+            Vector3d climbDirection = getWallRight(wallClimbComponent).mul(inputDirection.x)
+                    .add(0.0d, inputDirection.y, 0.0d);
+            if (climbDirection.lengthSquared() > 0.0d) {
+                climbDirection.normalize();
+            }
+            return climbDirection;
+        }
+
+        @Nonnull
+        private Vector3d getWallRight(@Nonnull WallClimbComponent wallClimbComponent) {
+            Vector3d wallNormal = getClimbFaceNormal(wallClimbComponent);
+            if (wallNormal == null || wallNormal.lengthSquared() == 0.0d) {
+                return new Vector3d(1.0d, 0.0d, 0.0d);
+            }
+
+            Vector3d wallRight = wallNormal.cross(0.0d, 1.0d, 0.0d);
+            if (wallRight.lengthSquared() == 0.0d) {
+                return new Vector3d(1.0d, 0.0d, 0.0d);
+            }
+            return wallRight.normalize();
+        }
+
+        private void keepPlayerAtWallDistance(@Nonnull WallClimbComponent wallClimbComponent, @Nonnull TransformComponent transformComponent) {
+            Vector3i wallNormal = wallClimbComponent.getClimbingFaceDirection();
+            if (wallNormal.lengthSquared() == 0) {
+                return;
+            }
+
+            Vector3i wallBlock = getFacingBlockPosition(transformComponent, wallNormal);
+            if (wallBlock == null) {
+                return;
+            }
+
+            Vector3d position = new Vector3d(transformComponent.getPosition());
+            double fixedWallDistance = 0.4d;
+            if (wallNormal.x != 0) {
+                position.x = wallBlock.x + 0.5d - wallNormal.x * (0.5d + fixedWallDistance);
+            } else if (wallNormal.z != 0) {
+                position.z = wallBlock.z + 0.5d - wallNormal.z * (0.5d + fixedWallDistance);
+            } else if (wallNormal.y != 0) {
+                position.y = wallBlock.y + 0.5d - wallNormal.y * (0.5d + fixedWallDistance);
+            }
+            transformComponent.teleportPosition(position);
         }
 
         @Nonnull
@@ -253,7 +317,7 @@ public class WallClimbSystems {
                 return new Vector3d(0.0d, 0.0d, 0.0d);
             }
 
-            Vector3d projectedLook = projectOntoPlane(normalizedLook, wallNormal);
+            Vector3d projectedLook = VectorUtils.projectOntoPlane(normalizedLook, wallNormal);
             if (projectedLook.lengthSquared() == 0.0d) {
                 return new Vector3d(0.0d, 0.0d, 0.0d);
             }
@@ -375,6 +439,10 @@ public class WallClimbSystems {
 
         private boolean canPlayerClimb(@Nonnull WallClimbComponent wallClimbComponent, @Nonnull MovementStates movementStates, float currentStamina, @Nonnull HeadRotation headRotation, @Nonnull TransformComponent transformComponent, @Nonnull PlayerRef playerRef, @Nonnull Store<EntityStore> store, Velocity velocityComponent, GameMode gamemode) {
 
+            if (!wallClimbComponent.isWishClimb()) {
+                return false;
+            }
+
             if (movementStates.onGround) {
                 return false;
             }
@@ -413,7 +481,7 @@ public class WallClimbSystems {
             }
 
             if (wallClimbComponent.isWallClimbing()) {
-                if (!isLookingWithinDetachThreshold(headRotation, wallClimbComponent)) {
+                if (!VectorUtils.isDirectionWithinThreshold(headRotation.getDirection(), new Vector3d(wallClimbComponent.getClimbingFaceDirection()), config.get().getClimbDetachLookThreshold())) {
                     return false;
                 }
 
@@ -489,13 +557,12 @@ public class WallClimbSystems {
             );
         }
 
-        private boolean isLookingWithinDetachThreshold(@Nonnull HeadRotation headRotation, @Nonnull WallClimbComponent wallClimbComponent) {
+        private boolean isLookingWithinDetachThreshold(@Nonnull HeadRotation headRotation, @Nonnull Vector3i climbFaceDirection) {
             Vector3d lookDirection = new Vector3d(headRotation.getDirection());
             if (lookDirection.lengthSquared() == 0.0d) {
                 return true;
             }
 
-            Vector3i climbFaceDirection = wallClimbComponent.getClimbingFaceDirection();
             if (climbFaceDirection.lengthSquared() == 0) {
                 return true;
             }

@@ -1,0 +1,10 @@
+server.wallclimbing.ia_wallclimb.name = Wall Climb
+server.wallclimbing.ia_wallclimb.description = Allows the player to climb walls when in contact with them.
+server.wallclimbing.ia_wallclimb_up.name = Climb Up
+server.wallclimbing.ia_wallclimb_up.description = Move upward while climbing.
+server.wallclimbing.ia_wallclimb_down.name = Climb Down
+server.wallclimbing.ia_wallclimb_down.description = Move downward while climbing.
+server.wallclimbing.ia_wallclimb_left.name = Climb Left
+server.wallclimbing.ia_wallclimb_left.description = Move left along the wall while climbing.
+server.wallclimbing.ia_wallclimb_right.name = Climb Right
+server.wallclimbing.ia_wallclimb_right.description = Move right along the wall while climbing.

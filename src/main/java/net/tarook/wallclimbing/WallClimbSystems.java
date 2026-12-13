@@ -221,8 +221,10 @@ public class WallClimbSystems {
             Vector3d climbDirection = toWorldClimbDirection(wallClimbComponent);
             boolean isStill = climbDirection.lengthSquared() == 0.0d;
             Vector3d force = isStill ? new Vector3d(0.0d, 0.0d, 0.0d) : climbDirection.mul(speed);
+            Vector3i wallNormal = wallClimbComponent.getClimbingFaceDirection();
+            double wallPullSpeed = .4d;
+            force.add(wallNormal.x * wallPullSpeed, 0.0d, wallNormal.z * wallPullSpeed);
             velocityComponent.addInstruction(force, null, ChangeVelocityType.Set);
-            keepPlayerAtWallDistance(wallClimbComponent, transformComponent);
 
             if(gamemode == GameMode.Creative){
                 return;
@@ -273,29 +275,6 @@ public class WallClimbSystems {
                 return new Vector3d(1.0d, 0.0d, 0.0d);
             }
             return wallRight.normalize();
-        }
-
-        private void keepPlayerAtWallDistance(@Nonnull WallClimbComponent wallClimbComponent, @Nonnull TransformComponent transformComponent) {
-            Vector3i wallNormal = wallClimbComponent.getClimbingFaceDirection();
-            if (wallNormal.lengthSquared() == 0) {
-                return;
-            }
-
-            Vector3i wallBlock = getFacingBlockPosition(transformComponent, wallNormal);
-            if (wallBlock == null) {
-                return;
-            }
-
-            Vector3d position = new Vector3d(transformComponent.getPosition());
-            double fixedWallDistance = 0.4d;
-            if (wallNormal.x != 0) {
-                position.x = wallBlock.x + 0.5d - wallNormal.x * (0.5d + fixedWallDistance);
-            } else if (wallNormal.z != 0) {
-                position.z = wallBlock.z + 0.5d - wallNormal.z * (0.5d + fixedWallDistance);
-            } else if (wallNormal.y != 0) {
-                position.y = wallBlock.y + 0.5d - wallNormal.y * (0.5d + fixedWallDistance);
-            }
-            transformComponent.teleportPosition(position);
         }
 
         @Nonnull

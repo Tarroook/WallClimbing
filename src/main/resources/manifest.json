@@ -1,7 +1,7 @@
 {
     "Group": "Tarook",
     "Name": "WallClimbing",
-    "Version": "0.5.0",
+    "Version": "0.6.0",
     "Description": "A mod that let's players climb walls.",
     "Authors": [
         {
@@ -9,7 +9,7 @@
         }
     ],
     "Website": "",
-    "ServerVersion": "*",
+    "ServerVersion": "<= 0.8.0",
     "Dependencies": {
         
     },
